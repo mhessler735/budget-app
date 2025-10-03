@@ -1,0 +1,1315 @@
+
+<!DOCTYPE html>
+<html lang="en" class="">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Budget & Net Worth App</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: "class" };
+    </script>
+</head>
+
+<body class="bg-slate-50 dark:bg-gray-900 dark:text-gray-100 min-h-screen">
+    <div class="w-full max-w-[100vw] mx-auto p-4">
+        <div class="sticky top-0 z-50 bg-slate-50 dark:bg-gray-900 shadow">
+            <header class="flex justify-between items-center p-4">
+                <h1 class="text-2xl font-bold flex items-center gap-2"><span>💰</span> Budget & Net Worth</h1>
+                <div class="flex gap-2 items-center">
+                    <button id="darkModeToggle" class="border rounded px-3 py-1">🌙</button>
+                    <button id="deleteMonthBtn"
+                        class="border rounded px-3 py-1 bg-red-100 dark:bg-red-800 text-red-700 dark:text-white">🗑
+                        Delete</button>
+                    <button id="clearDataBtn"
+                        class="border rounded px-3 py-1 bg-red-200 dark:bg-red-700 text-red-800 dark:text-white">Clear
+                        Data</button>
+                    <button id="exportBtn"
+                        class="border rounded px-3 py-1 bg-green-100 dark:bg-green-800">Export</button>
+                    <label class="border rounded px-3 py-1 bg-blue-100 dark:bg-blue-800 cursor-pointer"> Import<input
+                            id="importFile" type="file" accept="application/json" class="hidden" /> </label>
+                </div>
+            </header>
+            <div id="monthTabs" class="flex flex-wrap gap-2 p-2 border-t dark:border-gray-700"></div>
+        </div>
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
+            <!-- Transactions -->
+            <div class="border rounded-lg p-4 bg-white dark:bg-gray-800 dark:border-gray-700 shadow overflow-x-auto">
+                <h2 class="text-lg font-semibold mb-4">Transactions</h2>
+                <form id="txnForm"
+                    class="flex flex-wrap items-end gap-3 mb-6 p-4 rounded-lg border dark:border-gray-700 bg-slate-50 dark:bg-gray-800 shadow-sm">
+                    <!-- Type -->
+                    <div class="flex flex-col min-w-[140px]">
+                        <label class="text-sm font-medium mb-1 text-gray-600 dark:text-gray-300">Type</label>
+                        <select id="txnType"
+                            class="h-10 px-3 rounded-md border dark:border-gray-600 bg-white dark:bg-gray-700 text-black dark:text-white">
+                            <option value="expense">Expense</option>
+                            <option value="income">Income</option>
+                        </select>
+                    </div>
+                    <!-- Date -->
+                    <div class="flex flex-col min-w-[160px]">
+                        <label class="text-sm font-medium mb-1 text-gray-600 dark:text-gray-300">Date</label>
+                        <input id="txnDate" type="date"
+                            class="h-10 px-3 rounded-md border dark:border-gray-600 bg-white dark:bg-gray-700 text-black dark:text-white" />
+                    </div>
+                    <!-- Category -->
+                    <div class="flex flex-col flex-1 min-w-[180px]">
+                        <label class="text-sm font-medium mb-1 text-gray-600 dark:text-gray-300">Category</label>
+                        <input id="txnCategory" placeholder="Category"
+                            class="h-10 px-3 rounded-md border dark:border-gray-600 bg-white dark:bg-gray-700 text-black dark:text-white" />
+                    </div>
+                    <!-- Description -->
+                    <div class="flex flex-col flex-1 min-w-[200px]">
+                        <label class="text-sm font-medium mb-1 text-gray-600 dark:text-gray-300">Description</label>
+                        <input id="txnDescription" placeholder="Description"
+                            class="h-10 px-3 rounded-md border dark:border-gray-600 bg-white dark:bg-gray-700 text-black dark:text-white" />
+                    </div>
+                    <!-- Amount -->
+                    <div class="flex flex-col min-w-[120px]">
+                        <label class="text-sm font-medium mb-1 text-gray-600 dark:text-gray-300">Amount</label>
+                        <input id="txnAmount" type="number" placeholder="$0.00"
+                            class="h-10 px-3 rounded-md border dark:border-gray-600 bg-white dark:bg-gray-700 text-black dark:text-white" />
+                    </div>
+                    <!-- Save button -->
+                    <div class="flex flex-col justify-end">
+                        <button
+                            class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-md shadow">Save</button>
+                    </div>
+                </form>
+                <table class="w-full text-sm border dark:border-gray-700">
+                    <thead class="bg-slate-100 dark:bg-gray-700">
+                        <tr>
+                            <th class="p-2 border dark:border-gray-700">Date</th>
+                            <th class="p-2 border dark:border-gray-700">Type</th>
+                            <th class="p-2 border dark:border-gray-700">Category</th>
+                            <th class="p-2 border dark:border-gray-700">Description</th>
+                            <th class="p-2 border dark:border-gray-700 text-right">Amount</th>
+                            <th class="p-2 border dark:border-gray-700"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="txnTable">
+                        <tr>
+                            <td colspan="6" class="p-4 text-center text-gray-400">No transactions yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="grid grid-cols-3 gap-4 text-center mt-6">
+                    <div class="p-3 border rounded dark:border-gray-700">
+                        <div class="text-sm text-gray-500 dark:text-gray-300">Income</div>
+                        <div id="incomeTotal" class="text-xl font-bold">$0.00</div>
+                    </div>
+                    <div class="p-3 border rounded dark:border-gray-700">
+                        <div class="text-sm text-gray-500 dark:text-gray-300">Expenses</div>
+                        <div id="expenseTotal" class="text-xl font-bold">$0.00</div>
+                    </div>
+                    <div class="p-3 border rounded dark:border-gray-700">
+                        <div class="text-sm text-gray-500 dark:text-gray-300">Net</div>
+                        <div id="netTotal" class="text-xl font-bold">$0.00</div>
+                    </div>
+                </div>
+                <!-- Default Transactions -->
+                <div class="border rounded-lg p-4 bg-white dark:bg-gray-800 dark:border-gray-700 shadow mt-6">
+                    <h2 class="text-lg font-semibold mb-4">Default Transactions</h2>
+                    <!-- Form to add/edit defaults -->
+                    <form id="defaultTxnForm"
+                        class="flex flex-wrap items-end gap-3 mb-4 p-3 rounded-lg border dark:border-gray-700 bg-slate-50 dark:bg-gray-800 shadow-sm">
+                        <div class="flex flex-col min-w-[140px]">
+                            <label class="text-sm mb-1">Type</label>
+                            <select id="defaultTxnType"
+                                class="h-9 px-2 rounded border dark:border-gray-600 bg-white dark:bg-gray-700">
+                                <option value="expense">Expense</option>
+                                <option value="income">Income</option>
+                            </select>
+                        </div>
+                        <div class="flex flex-col min-w-[140px]">
+                            <label class="text-sm mb-1">Category</label>
+                            <input id="defaultTxnCategory" placeholder="e.g. Rent"
+                                class="h-9 px-2 rounded border dark:border-gray-600 bg-white dark:bg-gray-700" />
+                        </div>
+                        <div class="flex flex-col min-w-[200px] flex-1">
+                            <label class="text-sm mb-1">Description</label>
+                            <input id="defaultTxnDescription" placeholder="Optional"
+                                class="h-9 px-2 rounded border dark:border-gray-600 bg-white dark:bg-gray-700" />
+                        </div>
+                        <div class="flex flex-col min-w-[100px]">
+                            <label class="text-sm mb-1">Amount</label>
+                            <input id="defaultTxnAmount" type="number" placeholder="0.00"
+                                class="h-9 px-2 rounded border dark:border-gray-600 bg-white dark:bg-gray-700" />
+                        </div>
+                        <div class="flex flex-col justify-end">
+                            <button class="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded">Save
+                                Default</button>
+                        </div>
+                    </form>
+                    <!-- List of defaults -->
+                    <table class="w-full text-sm border dark:border-gray-700">
+                        <thead class="bg-slate-100 dark:bg-gray-700">
+                            <tr>
+                                <th class="p-2 border">Type</th>
+                                <th class="p-2 border">Category</th>
+                                <th class="p-2 border">Description</th>
+                                <th class="p-2 border text-right">Amount</th>
+                                <th class="p-2 border"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="defaultTxnTable">
+                            <tr>
+                                <td colspan="5" class="p-3 text-center text-gray-400">No defaults yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <!-- Net Worth -->
+            <div class="border rounded-lg p-4 bg-white dark:bg-gray-800 dark:border-gray-700 shadow overflow-x-auto">
+                <h2 class="text-lg font-semibold mb-4">Net Worth</h2>
+                <!-- Assets Form -->
+                <form id="nwForm"
+                    class="flex flex-wrap items-end gap-4 mb-6 p-4 rounded-lg border dark:border-gray-700 bg-slate-50 dark:bg-gray-800 shadow-sm">
+                    <div class="flex flex-col flex-1 min-w-[120px]">
+                        <label class="text-sm font-medium mb-1 text-gray-600 dark:text-gray-300">Asset</label>
+                        <input id="nwType" placeholder="e.g. Investments"
+                            class="px-3 py-2 rounded-md border dark:border-gray-600 bg-white dark:bg-gray-700 text-black dark:text-white" />
+                    </div>
+                    <div class="flex flex-col">
+                        <label class="text-sm font-medium mb-1 text-gray-600 dark:text-gray-300">Amount</label>
+                        <input id="nwAmount" type="number" placeholder="$0.00"
+                            class="px-3 py-2 w-32 rounded-md border dark:border-gray-600 bg-white dark:bg-gray-700 text-black dark:text-white" />
+                    </div>
+                    <div class="flex flex-col justify-end">
+                        <button id="nwSaveBtn"
+                            class="bg-purple-600 hover:bg-purple-700 text-white font-medium px-4 py-2 rounded-md shadow">Save
+                            Asset</button>
+                    </div>
+                </form>
+                <table class="w-full text-sm border dark:border-gray-700 mb-4">
+                    <thead class="bg-slate-100 dark:bg-gray-700">
+                        <tr>
+                            <th class="p-2 border dark:border-gray-700">Asset</th>
+                            <th class="p-2 border dark:border-gray-700 text-right cursor-pointer"
+                                onclick="toggleAssetSort()">
+                                Amount ⬍
+                            </th>
+                            <th class="p-2 border dark:border-gray-700"></th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="nwTable">
+                        <tr>
+                            <td colspan="3" class="p-4 text-center text-gray-400">No assets yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <!-- Debts Form -->
+                <form id="debtForm"
+                    class="flex flex-wrap items-end gap-4 mb-6 p-4 rounded-lg border dark:border-gray-700 bg-slate-50 dark:bg-gray-800 shadow-sm">
+                    <div class="flex flex-col flex-1 min-w-[120px]">
+                        <label class="text-sm font-medium mb-1 text-gray-600 dark:text-gray-300">Debt</label>
+                        <input id="debtType" placeholder="e.g. Mortgage, Loan"
+                            class="px-3 py-2 rounded-md border dark:border-gray-600 bg-white dark:bg-gray-700 text-black dark:text-white" />
+                    </div>
+                    <div class="flex flex-col">
+                        <label class="text-sm font-medium mb-1 text-gray-600 dark:text-gray-300">Amount</label>
+                        <input id="debtAmount" type="number" placeholder="$0.00"
+                            class="px-3 py-2 w-32 rounded-md border dark:border-gray-600 bg-white dark:bg-gray-700 text-black dark:text-white" />
+                    </div>
+                    <div class="flex flex-col justify-end">
+                        <button id="debtSaveBtn"
+                            class="bg-red-600 hover:bg-red-700 text-white font-medium px-4 py-2 rounded-md shadow">Save
+                            Debt</button>
+                    </div>
+                </form>
+                <table class="w-full text-sm border dark:border-gray-700 mb-4">
+                    <thead class="bg-slate-100 dark:bg-gray-700">
+                        <tr>
+                            <th class="p-2 border dark:border-gray-700">Debt</th>
+                            <th class="p-2 border dark:border-gray-700 text-right cursor-pointer"
+                                onclick="toggleDebtSort()">
+                                Amount ⬍
+                            </th>
+                            <th class="p-2 border dark:border-gray-700"></th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="debtTable">
+                        <tr>
+                            <td colspan="3" class="p-4 text-center text-gray-400">No debts yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <!-- Totals -->
+                <div class="grid grid-cols-3 gap-4 text-center mb-4">
+                    <div id="assetCard"
+                        class="p-3 border rounded dark:border-gray-700 cursor-pointer hover:bg-slate-100 dark:hover:bg-gray-700">
+                        <div class="text-sm text-gray-500 dark:text-gray-300">Assets</div>
+                        <div id="assetTotal" class="text-xl font-bold">$0.00</div>
+                    </div>
+                    <div id="debtCard"
+                        class="p-3 border rounded dark:border-gray-700 cursor-pointer hover:bg-slate-100 dark:hover:bg-gray-700">
+                        <div class="text-sm text-gray-500 dark:text-gray-300">Debts</div>
+                        <div id="debtTotal" class="text-xl font-bold">$0.00</div>
+                    </div>
+                    <div class="p-3 border rounded dark:border-gray-700">
+                        <div class="text-sm text-gray-500 dark:text-gray-300">Net Worth</div>
+                        <div id="nwTotal" class="text-xl font-bold">$0.00</div>
+                    </div>
+                </div>
+                <canvas id="nwChart" height="200"></canvas>
+            </div>
+            <div class="border rounded-lg p-4 bg-white dark:bg-gray-800 dark:border-gray-700 shadow overflow-x-auto">
+                <div class="flex flex-wrap gap-4 items-center mb-4">
+                    <label class="flex items-center gap-2">
+                        <span class="text-sm">From:</span>
+                        <input type="month" id="rangeStart"
+                            class="border rounded px-2 py-1 dark:bg-gray-700 dark:border-gray-600" />
+                    </label>
+                    <label class="flex items-center gap-2">
+                        <span class="text-sm">To:</span>
+                        <input type="month" id="rangeEnd"
+                            class="border rounded px-2 py-1 dark:bg-gray-700 dark:border-gray-600" />
+                    </label>
+                    <button id="applyRangeBtn"
+                        class="px-3 py-1 border rounded bg-slate-200 dark:bg-gray-700 hover:bg-slate-300 dark:hover:bg-gray-600">
+                        Apply
+                    </button>
+                    <button id="resetRangeBtn"
+                        class="px-3 py-1 border rounded bg-slate-200 dark:bg-gray-700 hover:bg-slate-300 dark:hover:bg-gray-600">
+                        Reset
+                    </button>
+                </div>
+                <h2 class="text-lg font-semibold mb-4">Net Worth Over Time</h2>
+                <canvas id="nwLineChart" class="w-full h-64 mb-8"></canvas> <!-- 👈 added mb-8 -->
+
+                <h2 class="text-lg font-semibold mb-4">Net Worth Growth (MoM)</h2>
+                <div id="growthToggles" class="flex gap-4 mb-2">
+                    <label class="flex items-center gap-1">
+                        <input type="checkbox" id="toggleAssets" />
+                        <span>Assets</span>
+                    </label>
+                    <label class="flex items-center gap-1">
+                        <input type="checkbox" id="toggleDebts" />
+                        <span>Debts</span>
+                    </label>
+                    <label class="flex items-center gap-1">
+                        <input type="checkbox" id="toggleNetWorth" checked />
+                        <span>Net Worth</span>
+                    </label>
+                </div>
+                <canvas id="nwGrowthChart" class="w-full h-64"></canvas>
+            </div>
+
+        </section>
+    </div>
+    <script>
+        const assetCard = document.getElementById("assetCard");
+        const debtCard = document.getElementById("debtCard");
+        const txnForm = document.getElementById("txnForm");
+        const txnTable = document.getElementById("txnTable");
+        const incomeTotalEl = document.getElementById("incomeTotal");
+        const expenseTotalEl = document.getElementById("expenseTotal");
+        const netTotalEl = document.getElementById("netTotal");
+        const exportBtn = document.getElementById("exportBtn");
+        const importFile = document.getElementById("importFile");
+        const nwForm = document.getElementById("nwForm");
+        const nwTable = document.getElementById("nwTable");
+        const assetTotalEl = document.getElementById("assetTotal");
+        const debtForm = document.getElementById("debtForm");
+        const debtTable = document.getElementById("debtTable");
+        const debtTotalEl = document.getElementById("debtTotal");
+        const nwTotalEl = document.getElementById("nwTotal");
+        const nwCtx = document.getElementById("nwChart").getContext("2d");
+        const monthTabs = document.getElementById("monthTabs");
+        const deleteMonthBtn = document.getElementById("deleteMonthBtn");
+        const darkModeToggle = document.getElementById("darkModeToggle");
+        const clearDataBtn = document.getElementById("clearDataBtn");
+        const nwSaveBtn = document.getElementById("nwSaveBtn");
+        const debtSaveBtn = document.getElementById("debtSaveBtn");
+
+        function isDark() {
+            return document.documentElement.classList.contains("dark");
+        }
+        function getTodayMonth() {
+            return new Date().toISOString().slice(0, 7);
+        }
+        function formatMonth(m) {
+            const [y, mm] = m.split("-");
+            const date = new Date(y, parseInt(mm) - 1);
+            return date.toLocaleString("default", { month: "short", year: "numeric" });
+        }
+        function validMonthKey(key) {
+            return /^\d{4}-(0[1-9]|1[0-2])$/.test(key);
+        }
+
+        let data = JSON.parse(localStorage.getItem("budget.data") || "{}");
+        let defaultTransactions = JSON.parse(localStorage.getItem("budget.defaults") || "[]");
+
+        function saveDefaults() {
+            localStorage.setItem("budget.defaults", JSON.stringify(defaultTransactions));
+        }
+
+        function renderDefaults() {
+            const table = document.getElementById("defaultTxnTable");
+
+            if (!defaultTransactions.length) {
+                table.innerHTML = `<tr><td colspan="5" class="p-3 text-center text-gray-400">No defaults yet.</td></tr>`;
+                return;
+            }
+
+            table.innerHTML = defaultTransactions
+                .map(
+                    (d, i) => `
+         <tr class="border-b">
+           <td class="p-2">${d.type}</td>
+           <td class="p-2">${d.category}</td>
+           <td class="p-2">${d.description || "—"}</td>
+            <td class="p-2 text-right">${formatMoney(d.amount)}</td>
+           <td class="p-2 flex gap-2">
+             <button onclick="applyDefault(${i})" class="px-2 py-1 bg-indigo-500 text-white rounded text-xs">Apply</button>
+             <button onclick="removeDefault(${i})" class="px-2 py-1 bg-red-500 text-white rounded text-xs">✕</button>
+           </td>
+         </tr>
+         `
+                )
+                .join("");
+        }
+
+        function removeDefault(i) {
+            defaultTransactions.splice(i, 1);
+            saveDefaults();
+            renderDefaults();
+        }
+        let chartMode = "networth"; // default
+        // Normalize old data: ensure each month has arrays
+        Object.keys(data).forEach((k) => {
+            if (!validMonthKey(k)) {
+                delete data[k];
+                return;
+            }
+            data[k].txns = Array.isArray(data[k].txns) ? data[k].txns : [];
+            data[k].assets = Array.isArray(data[k].assets) ? data[k].assets : [];
+            data[k].debts = Array.isArray(data[k].debts) ? data[k].debts : [];
+        });
+        if (Object.keys(data).length === 0) {
+            data[getTodayMonth()] = { txns: [], assets: [], debts: [] };
+        }
+
+        // Global Vars
+        let keys = Object.keys(data).filter(validMonthKey).sort();
+        let todayMonth = getTodayMonth();
+        currentMonth = keys.includes(todayMonth) ? todayMonth : keys[keys.length - 1];
+
+        let rangeStart = null;
+        let rangeEnd = null;
+        let nwChart, nwLineChart, nwGrowthChart;
+        let categoryHistory = {}; // reset
+        let editIndex = null; // transactions edit index (existing behavior)
+        let editAssetIndex = null; // NEW: assets edit index
+        let editDebtIndex = null; // NEW: debts edit index
+
+        function saveToLocalStorage() {
+            localStorage.setItem("budget.data", JSON.stringify(data));
+        }
+        function ensureValidCurrentMonth() {
+            if (!data[currentMonth]) {
+                const keys = Object.keys(data).filter(validMonthKey).sort();
+                currentMonth = keys[0] || getTodayMonth();
+                if (!data[currentMonth]) data[currentMonth] = { txns: [], assets: [], debts: [] };
+            }
+            // Ensure arrays exist
+            const m = data[currentMonth];
+            if (!Array.isArray(m.txns)) m.txns = [];
+            if (!Array.isArray(m.assets)) m.assets = [];
+            if (!Array.isArray(m.debts)) m.debts = [];
+        }
+
+        function renderTabs() {
+            const keys = Object.keys(data).filter(validMonthKey).sort();
+
+            monthTabs.innerHTML = keys
+                .map(
+                    (m) => `
+         <button data-month="${m}" 
+           class="px-3 py-1 border rounded ${m === currentMonth ? "bg-indigo-200 dark:bg-indigo-700" : ""}">
+           ${formatMonth(m)}
+         </button>
+         `
+                )
+                .join("");
+
+            const currBtn = monthTabs.querySelector(`[data-month="${currentMonth}"]`);
+
+            // 👉 Show Prev only if current is the first
+            if (currBtn && currentMonth === keys[0]) {
+                currBtn.insertAdjacentHTML(
+                    "beforebegin",
+                    `<button id="addPrevMonthBtn" class="px-3 py-1 border rounded bg-slate-200 dark:bg-gray-700">
+              + Prev Month
+            </button>`
+                );
+            }
+
+            // 👉 Show Add only if current is the last
+            if (currentMonth === keys[keys.length - 1]) {
+                monthTabs.insertAdjacentHTML(
+                    "beforeend",
+                    `<button id="addMonthBtn" class="px-3 py-1 border rounded bg-slate-200 dark:bg-gray-700">
+              + Add Month
+            </button>`
+                );
+            }
+        }
+
+        function addMonth() {
+            ensureValidCurrentMonth();
+            const [y, m] = currentMonth.split("-").map(Number);
+            let nextYear = y,
+                nextMonth = m + 1;
+            if (nextMonth > 12) {
+                nextMonth = 1;
+                nextYear++;
+            }
+
+            const newKey = `${nextYear}-${String(nextMonth).padStart(2, "0")}`;
+
+            if (!data[newKey]) {
+                const firstDay = newKey + "-01";
+                data[newKey] = {
+                    txns: defaultTransactions.map((d) => ({ ...d, date: firstDay })), // 👈 date = 1st
+                    assets: JSON.parse(JSON.stringify(data[currentMonth].assets)),
+                    debts: JSON.parse(JSON.stringify(data[currentMonth].debts)),
+                };
+            }
+            currentMonth = newKey;
+            render();
+        }
+
+        function addPrevMonth() {
+            ensureValidCurrentMonth();
+            const [y, m] = currentMonth.split("-").map(Number);
+            let prevYear = y,
+                prevMonth = m - 1;
+            if (prevMonth < 1) {
+                prevMonth = 12;
+                prevYear--;
+            }
+
+            const newKey = `${prevYear}-${String(prevMonth).padStart(2, "0")}`;
+
+            if (!data[newKey]) {
+                const firstDay = newKey + "-01";
+                data[newKey] = {
+                    txns: defaultTransactions.map((d) => ({ ...d, date: firstDay })), // 👈 date = 1st
+                    assets: JSON.parse(JSON.stringify(data[currentMonth].assets)),
+                    debts: JSON.parse(JSON.stringify(data[currentMonth].debts)),
+                };
+            }
+            currentMonth = newKey;
+            render();
+        }
+
+        function changeMonth(offset) {
+            const keys = Object.keys(data).filter(validMonthKey).sort();
+            let idx = keys.indexOf(currentMonth);
+            if (idx < 0) return;
+            let newIdx = idx + offset;
+            if (newIdx >= 0 && newIdx < keys.length) {
+                currentMonth = keys[newIdx];
+                render();
+            }
+        }
+
+        let assetSortDir = "desc"; // default: high → low
+        let debtSortDir = "desc";  // default: high → low
+
+        function sortAssets() {
+            data[currentMonth].assets.sort((a, b) =>
+                assetSortDir === "asc" ? a.amount - b.amount : b.amount - a.amount
+            );
+        }
+
+        function sortDebts() {
+            data[currentMonth].debts.sort((a, b) =>
+                debtSortDir === "asc" ? a.amount - b.amount : b.amount - a.amount
+            );
+        }
+
+        function render() {
+            ensureValidCurrentMonth();
+            saveToLocalStorage();
+            renderTabs();
+            renderDefaults();
+            drawChart();
+            updateChartHighlights();
+
+            // 👉 sort before rendering
+            sortAssets();
+            sortDebts();
+
+            const { txns, assets, debts } = data[currentMonth];
+
+            let income = 0,
+                expense = 0;
+            txns.forEach((t) => (t.type === "income" ? (income += t.amount) : (expense += t.amount)));
+            const net = income - expense;
+            incomeTotalEl.textContent = formatMoney(income);
+            expenseTotalEl.textContent = formatMoney(expense);
+            netTotalEl.textContent = formatMoney(net);
+
+            txnTable.innerHTML =
+                txns
+                    .map(
+                        (t, i) => `
+             <tr class="border-b dark:border-gray-700">
+               <td class='p-2 border dark:border-gray-700'>${t.date}</td>
+               <td class='p-2 border dark:border-gray-700 capitalize'>${t.type}</td>
+               <td class='p-2 border dark:border-gray-700'>${t.category}</td>
+               <td class='p-2 border dark:border-gray-700 text-gray-500 dark:text-gray-300'>${t.description || "—"}</td>
+                <td class='p-2 border dark:border-gray-700 text-right'>${formatMoney(t.amount)}</td>
+
+               <td class='p-2 border dark:border-gray-700 flex gap-2'>
+                 <button onclick="removeTxn(${i})" class="text-red-500">✕</button>
+                 <button onclick="duplicateTxn(${i})" class="text-blue-500">⧉</button>
+                 <button onclick="startEditTxn(${i})" class="text-green-600">✎</button>
+               </td>
+             </tr>`
+                    )
+                    .join("") || `<tr><td colspan='6' class='p-4 text-center text-gray-400'>No transactions yet.</td></tr>`;
+
+            // Assets table with edit
+            nwTable.innerHTML =
+                assets
+                    .map(
+                        (d, i) => `
+                    <tr class="border-b dark:border-gray-700">
+                   <td class='p-2 border dark:border-gray-700 cursor-pointer'
+                    style="color: rgb(146,183,241);"
+                    onclick="toggleCategoryOnLineChart('${d.type}')">${d.type}</td>
+                    <td class='p-2 border dark:border-gray-700 text-right'>
+                        <span id="assetAmount-${i}">${formatMoney(d.amount)}</span>
+                        <span id="assetEdit-${i}" class="hidden ml-2">
+                        <input type="number" id="assetInput-${i}" class="w-20 h-6 px-1 text-sm border rounded dark:bg-gray-700 dark:border-gray-600" placeholder="0.00"/>
+                        <button onclick="applyAssetChange(${i}, 'add')" class="ml-1 text-green-500 text-sm">✔</button>
+                        <button onclick="cancelAssetChange(${i})" class="ml-1 text-red-500 text-sm">✖</button>
+                        </span>
+                    </td>
+                    <td class='p-2 border dark:border-gray-700 flex gap-2'>
+                        <button onclick="startAssetChange(${i}, 'add')" class="text-green-500">＋</button>
+                        <button onclick="startAssetChange(${i}, 'subtract')" class="text-yellow-500">−</button>
+                        <button onclick="startEditAsset(${i})" class="text-green-600">✎</button>
+                        <button onclick="removeAsset(${i})" class="text-red-500">✕</button>
+                    </td>
+                    </tr>`
+                    )
+                    .join("") || `<tr><td colspan='3' class='p-4 text-center text-gray-400'>No debts yet.</td></tr>`;
+            // Debts table with edit
+            debtTable.innerHTML =
+                debts.map((d, i) => `
+                    <tr class="border-b dark:border-gray-700">
+                    <td class='p-2 border dark:border-gray-700 cursor-pointer'
+                    style="color: rgb(146,183,241);"
+                    onclick="toggleCategoryOnLineChart('${d.type}')">${d.type}</td>
+                    <td class="p-2 border dark:border-gray-700 text-right">
+                        <span id="debtAmount-${i}">${formatMoney(d.amount)}</span>
+                        <span id="debtEdit-${i}" class="hidden ml-2">
+                        <input type="number" id="debtInput-${i}" 
+                            class="w-20 h-6 px-1 text-sm border rounded dark:bg-gray-700 dark:border-gray-600" 
+                            placeholder="0.00"/>
+                        <button onclick="applyDebtChange(${i})" 
+                            class="ml-1 text-green-500 text-sm">✔</button>
+                        <button onclick="cancelDebtChange(${i})" 
+                            class="ml-1 text-red-500 text-sm">✖</button>
+                        </span>
+                    </td>
+                    <td class="p-2 border dark:border-gray-700 flex gap-2">
+                        <button onclick="startDebtChange(${i}, 'add')" class="text-green-500">＋</button>
+                        <button onclick="startDebtChange(${i}, 'subtract')" class="text-yellow-500">−</button>
+                        <button onclick="startEditDebt(${i})" class="text-green-600">✎</button>
+                        <button onclick="removeDebt(${i})" class="text-red-500">✕</button>
+                    </td>
+                    </tr>
+                `).join("")
+                || `<tr><td colspan="3" class="p-4 text-center text-gray-400">No debts yet.</td></tr>`;
+
+
+            const assetTotal = assets.reduce((s, a) => s + a.amount, 0);
+            const debtTotal = debts.reduce((s, d) => s + d.amount, 0);
+            const netWorth = assetTotal - debtTotal;
+            assetTotalEl.textContent = formatMoney(assetTotal);
+            debtTotalEl.textContent = formatMoney(debtTotal);
+            nwTotalEl.textContent = formatMoney(netWorth);
+
+            if (nwChart) nwChart.destroy();
+            nwChart = new Chart(nwCtx, {
+                type: "doughnut",
+                data: {
+                    labels: assets.map((a) => a.type),
+                    datasets: [
+                        {
+                            data: assets.map((a) => a.amount / 100), // 👈 divide by 100 here
+                            backgroundColor: ["#3b82f6", "#f59e0b", "#10b981", "#ef4444", "#8b5cf6", "#14b8a6"],
+                        },
+                    ],
+                },
+                options: {
+                    plugins: {
+                        legend: {
+                            labels: { color: isDark() ? "#e5e7eb" : "#111827" },
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    const value = context.raw; // already divided by 100
+                                    const dataset = context.chart.data.datasets[0].data;
+                                    const total = dataset.reduce((a, b) => a + b, 0);
+                                    const percent = total ? ((value / total) * 100).toFixed(1) : 0;
+                                    return `${formatMoney(value * 100)} (${percent}%)`;
+                                },
+                            },
+                        },
+                    },
+                },
+            });
+
+            // Reset Save button labels depending on edit mode
+            nwSaveBtn.textContent = editAssetIndex !== null ? "Update Asset" : "Save Asset";
+            debtSaveBtn.textContent = editDebtIndex !== null ? "Update Debt" : "Save Debt";
+
+            // 📈 Net Worth Over Time
+            const allMonths = Object.keys(data).filter(validMonthKey).sort();
+            let months = getFilteredMonths(allMonths);
+            // Safety fallback if user picks a range outside available data
+            if (months.length === 0) months = [allMonths[0]];
+
+            // Apply range filter if set
+            if (rangeStart || rangeEnd) {
+                months = months.filter(m => {
+                    return (m >= rangeStart) && (!rangeEnd || m <= rangeEnd);
+                });
+            }
+            categoryHistory = {}; // reset
+
+            months.forEach(m => {
+                data[m].assets.forEach(a => {
+                    if (!categoryHistory[a.type]) categoryHistory[a.type] = [];
+                    categoryHistory[a.type].push(a.amount / 100);
+                });
+                data[m].debts.forEach(d => {
+                    if (!categoryHistory[d.type]) categoryHistory[d.type] = [];
+                    categoryHistory[d.type].push(-d.amount / 100); // debts as negatives
+                });
+            });
+            const netValues = months.map((m) => {
+                const aTotal = data[m].assets.reduce((s, a) => s + a.amount, 0);
+                const dTotal = data[m].debts.reduce((s, d) => s + d.amount, 0);
+                return (aTotal - dTotal) / 100;
+            });
+            const labels = months.map(formatMonth);
+
+
+            const idx = months.indexOf(currentMonth);
+            const prevMonthKey = idx > 0 ? months[idx - 1] : null;
+            let prevAssets = 0,
+                prevDebts = 0,
+                prevNW = 0;
+            if (prevMonthKey) {
+                prevAssets = data[prevMonthKey].assets.reduce((s, a) => s + a.amount, 0);
+                prevDebts = data[prevMonthKey].debts.reduce((s, d) => s + d.amount, 0);
+                prevNW = prevAssets - prevDebts;
+            }
+            const assetChange = assetTotal - prevAssets;
+            const debtChange = debtTotal - prevDebts;
+            const nwChange = netWorth - prevNW;
+            function formatChange(change, type = "asset") {
+                if (change === 0) return "";
+                const sign = change > 0 ? "+" : "−";
+
+                let color;
+                if (type === "debt") {
+                    // More debt is bad → red
+                    color = change > 0 ? "text-red-600" : "text-green-600";
+                } else {
+                    // More assets / net worth is good → green
+                    color = change > 0 ? "text-green-600" : "text-red-600";
+                }
+
+                return `<div class="${color} text-sm">(${sign}${formatMoney(Math.abs(change))})</div>`;
+            }
+
+            if (prevMonthKey) {
+                assetTotalEl.innerHTML = `${formatMoney(assetTotal)}${formatChange(assetChange, "asset")}`;
+                debtTotalEl.innerHTML = `${formatMoney(debtTotal)}${formatChange(debtChange, "debt")}`;
+                nwTotalEl.innerHTML = `${formatMoney(netWorth)}${formatChange(nwChange, "asset")}`;
+            } else {
+                // First month: show only the raw totals
+                assetTotalEl.textContent = formatMoney(assetTotal);
+                debtTotalEl.textContent = formatMoney(debtTotal);
+                nwTotalEl.textContent = formatMoney(netWorth);
+            }
+
+            if (nwLineChart) nwLineChart.destroy();
+            const lineCtx = document.getElementById("nwLineChart").getContext("2d");
+            nwLineChart = new Chart(lineCtx, {
+                type: "line",
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: "Net Worth",
+                            data: netValues,
+                            borderColor: "#3b82f6",
+                            backgroundColor: "rgba(59, 130, 246, 0.2)",
+                            fill: true,
+                            tension: 0.3,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { labels: { color: isDark() ? "#e5e7eb" : "#111827" } },
+                    },
+                    scales: {
+                        x: { ticks: { color: isDark() ? "#e5e7eb" : "#111827" } },
+                        y: { ticks: { color: isDark() ? "#e5e7eb" : "#111827" } },
+                    },
+                },
+            });
+
+            // ---- Net Worth Growth (filtered to `months`) ----
+            // ---- Net Worth Growth (filtered to `months`) ----
+            const growthAssets = new Array(months.length).fill(null);
+            const growthDebts = new Array(months.length).fill(null);
+            const growthNet = new Array(months.length).fill(null);
+
+            if (months.length > 0) {
+                const firstMonth = months[0];
+                const firstIndex = allMonths.indexOf(firstMonth);
+
+                if (firstIndex > 0) {
+                    // ✅ compare to the actual previous month in the full dataset
+                    const prev = data[allMonths[firstIndex - 1]];
+                    const curr = data[firstMonth];
+
+                    const pA = prev.assets.reduce((s, a) => s + a.amount, 0);
+                    const pD = prev.debts.reduce((s, d) => s + d.amount, 0);
+                    const cA = curr.assets.reduce((s, a) => s + a.amount, 0);
+                    const cD = curr.debts.reduce((s, d) => s + d.amount, 0);
+
+                    growthAssets[0] = (cA - pA) / 100;
+                    growthDebts[0] = (cD - pD) / 100;
+                    growthNet[0] = ((cA - cD) - (pA - pD)) / 100;
+                } else {
+                    // no previous month exists at all → just 0
+                    growthAssets[0] = 0;
+                    growthDebts[0] = 0;
+                    growthNet[0] = 0;
+                }
+            }
+
+            // Compute rest of the growth values vs previous month in the filtered set
+            for (let i = 1; i < months.length; i++) {
+                const prev = data[months[i - 1]];
+                const curr = data[months[i]];
+
+                const pA = prev.assets.reduce((s, a) => s + a.amount, 0);
+                const pD = prev.debts.reduce((s, d) => s + d.amount, 0);
+                const cA = curr.assets.reduce((s, a) => s + a.amount, 0);
+                const cD = curr.debts.reduce((s, d) => s + d.amount, 0);
+
+                growthAssets[i] = (cA - pA) / 100;
+                growthDebts[i] = (cD - pD) / 100;
+                growthNet[i] = ((cA - cD) - (pA - pD)) / 100;
+            }
+
+            if (nwGrowthChart) nwGrowthChart.destroy();
+            const growthCtx = document.getElementById("nwGrowthChart").getContext("2d");
+            nwGrowthChart = new Chart(growthCtx, {
+                type: "bar",
+                data: {
+                    labels,
+                    datasets: buildGrowthDatasets(growthAssets, growthDebts, growthNet, labels),
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: true, labels: { color: isDark() ? "#e5e7eb" : "#111827" } },
+                    },
+                    scales: {
+                        x: { ticks: { color: isDark() ? "#e5e7eb" : "#111827" } },
+                        y: { ticks: { color: isDark() ? "#e5e7eb" : "#111827" } },
+                    },
+                },
+            });
+
+        }
+
+        function getFilteredMonths(allMonths) {
+            if (!rangeStart && !rangeEnd) return allMonths;
+            return allMonths.filter(m =>
+                (!rangeStart || m >= rangeStart) && (!rangeEnd || m <= rangeEnd)
+            );
+        }
+
+        function formatMoney(cents) {
+            return (cents / 100).toLocaleString("en-US", {
+                style: "currency",
+                currency: "USD",
+                minimumFractionDigits: 2,
+            });
+        }
+
+        function drawChart(mode = "networth") {
+            chartMode = mode; // 👈 save current mode
+            if (nwChart) nwChart.destroy();
+
+            let labels = [],
+                values = [],
+                colors = [];
+
+            if (mode === "assets") {
+                labels = data[currentMonth].assets.map((a) => a.type);
+                values = data[currentMonth].assets.map((a) => a.amount / 100);
+                colors = ["#3b82f6", "#10b981", "#14b8a6", "#6366f1", "#06b6d4", "#a855f7"];
+            } else if (mode === "debts") {
+                labels = data[currentMonth].debts.map((d) => d.type);
+                values = data[currentMonth].debts.map((d) => d.amount / 100);
+                colors = ["#ef4444", "#f97316", "#f59e0b", "#eab308", "#dc2626", "#b91c1c"];
+            } else {
+                labels = data[currentMonth].assets.map((a) => a.type);
+                values = data[currentMonth].assets.map((a) => a.amount / 100);
+                colors = ["#3b82f6", "#f59e0b", "#10b981", "#ef4444", "#8b5cf6", "#14b8a6"];
+            }
+
+            nwChart = new Chart(nwCtx, {
+                type: "doughnut",
+                data: { labels, datasets: [{ data: values, backgroundColor: colors }] },
+                options: { plugins: { legend: { labels: { color: isDark() ? "#e5e7eb" : "#111827" } } } },
+            });
+
+            updateChartHighlights();
+        }
+
+        function updateChartHighlights() {
+            assetCard.classList.remove("ring-2", "ring-indigo-500");
+            debtCard.classList.remove("ring-2", "ring-indigo-500");
+
+            if (chartMode === "assets") {
+                assetCard.classList.add("ring-2", "ring-indigo-500");
+            } else if (chartMode === "debts") {
+                debtCard.classList.add("ring-2", "ring-indigo-500");
+            }
+        }
+
+        function toggleCategoryOnLineChart(category) {
+            const existing = nwLineChart.data.datasets.find(ds => ds.label === category);
+            if (existing) {
+                // remove it
+                nwLineChart.data.datasets = nwLineChart.data.datasets.filter(ds => ds.label !== category);
+            } else {
+                nwLineChart.data.datasets.push({
+                    label: category,
+                    data: categoryHistory[category],
+                    borderColor: randomColor(), // helper to assign unique color
+                    fill: false,
+                    tension: 0.3,
+                });
+            }
+            nwLineChart.update();
+        }
+        // --- Transactions (unchanged) ---
+        function removeTxn(i) {
+            data[currentMonth].txns.splice(i, 1);
+            render();
+        }
+        function duplicateTxn(i) {
+            const o = data[currentMonth].txns[i];
+            data[currentMonth].txns.unshift({ ...o, date: new Date().toISOString().slice(0, 10) });
+            render();
+        }
+        function startEditTxn(i) {
+            const t = data[currentMonth].txns[i];
+            document.getElementById("txnType").value = t.type;
+            document.getElementById("txnDate").value = t.date;
+            document.getElementById("txnCategory").value = t.category;
+            document.getElementById("txnDescription").value = t.description;
+            document.getElementById("txnAmount").value = (t.amount / 100).toFixed(2);
+            editIndex = i;
+        }
+
+        txnForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const type = document.getElementById("txnType").value;
+            const date = document.getElementById("txnDate").value || new Date().toISOString().slice(0, 10);
+            const category = document.getElementById("txnCategory").value || "Other";
+            const description = document.getElementById("txnDescription").value;
+            const amount = Math.round(parseFloat(document.getElementById("txnAmount").value) * 100);
+            if (!amount) return;
+            if (editIndex !== null) {
+                data[currentMonth].txns[editIndex] = { type, date, category, description, amount };
+                editIndex = null;
+            } else {
+                data[currentMonth].txns.unshift({ type, date, category, description, amount });
+            }
+            txnForm.reset();
+            render();
+        });
+
+        monthTabs.addEventListener("click", (e) => {
+            const btn = e.target.closest("button");
+            if (!btn) return;
+            if (btn.id === "addMonthBtn") {
+                addMonth();
+                return;
+            }
+            if (btn.id === "addPrevMonthBtn") {
+                addPrevMonth();
+                return;
+            }
+            if (btn.dataset.month) {
+                currentMonth = btn.dataset.month;
+                render();
+            }
+        });
+        // --- Assets add/edit/delete ---
+        function startEditAsset(i) {
+            const a = data[currentMonth].assets[i];
+            document.getElementById("nwType").value = a.type;
+            document.getElementById("nwAmount").value = (a.amount / 100).toFixed(2);
+            editAssetIndex = i;
+            render(); // refresh button label to "Update Asset"
+        }
+        nwForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const type = document.getElementById("nwType").value || "Asset";
+            const amount = Math.round(parseFloat(document.getElementById("nwAmount").value) * 100);
+            if (!amount) return;
+            if (editAssetIndex !== null) {
+                data[currentMonth].assets[editAssetIndex] = { type, amount };
+                editAssetIndex = null; // auto-clear edit mode
+            } else {
+                data[currentMonth].assets.unshift({ type, amount });
+            }
+            nwForm.reset();
+            render();
+        });
+        function removeAsset(i) {
+            data[currentMonth].assets.splice(i, 1);
+            render();
+        }
+
+        // --- Debts add/edit/delete ---
+        function startEditDebt(i) {
+            const d = data[currentMonth].debts[i];
+            document.getElementById("debtType").value = d.type;
+            document.getElementById("debtAmount").value = (d.amount / 100).toFixed(2);
+            editDebtIndex = i;
+            render(); // refresh button label to "Update Debt"
+        }
+        debtForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const type = document.getElementById("debtType").value || "Debt";
+            const amount = Math.round(parseFloat(document.getElementById("debtAmount").value) * 100);
+            if (!amount) return;
+            if (editDebtIndex !== null) {
+                data[currentMonth].debts[editDebtIndex] = { type, amount };
+                editDebtIndex = null; // auto-clear edit mode
+            } else {
+                data[currentMonth].debts.unshift({ type, amount });
+            }
+            debtForm.reset();
+            render();
+        });
+        function removeDebt(i) {
+            data[currentMonth].debts.splice(i, 1);
+            render();
+        }
+
+        let pendingChangeType = {}; // to track if it's add or subtract
+
+        function startDebtChange(index, type) {
+            document.getElementById(`debtEdit-${index}`).classList.remove("hidden");
+            document.getElementById(`debtInput-${index}`).focus();
+            document.getElementById(`debtInput-${index}`).dataset.type = type; // store type
+        }
+
+        function startAssetChange(index, type) {
+            document.getElementById(`assetEdit-${index}`).classList.remove("hidden");
+            document.getElementById(`assetInput-${index}`).focus();
+            document.getElementById(`assetInput-${index}`).dataset.type = type; // store type
+        }
+
+        function cancelDebtChange(index) {
+            document.getElementById(`debtEdit-${index}`).classList.add("hidden");
+            pendingChangeType[index] = null;
+        }
+
+        function cancelAssetChange(index) {
+            document.getElementById(`assetEdit-${index}`).classList.add("hidden");
+            pendingChangeType[index] = null;
+        }
+
+        function applyDebtChange(index) {
+            const input = document.getElementById(`debtInput-${index}`);
+            const type = input.dataset.type;   // "add" or "subtract"
+            const rawValue = parseFloat(input.value);
+
+            if (isNaN(rawValue) || rawValue === 0) {
+                cancelDebtChange(index);
+                return;
+            }
+
+            const value = Math.round(rawValue * 100); // store in cents
+
+            // ✅ Update the real data structure, not the local `debts`
+            if (type === "add") {
+                data[currentMonth].debts[index].amount += value;
+
+            } else if (type === "subtract") {
+                data[currentMonth].debts[index].amount -= value;
+                if (data[currentMonth].debts[index].amount < 0) {
+                    data[currentMonth].debts[index].amount = 0;
+                }
+            }
+
+            // Save & refresh
+            saveToLocalStorage();
+            render();
+        }
+
+        function applyAssetChange(index) {
+            const input = document.getElementById(`assetInput-${index}`);
+            const type = input.dataset.type;
+            const rawValue = parseFloat(input.value);
+
+            if (isNaN(rawValue) || rawValue === 0) {
+                cancelAssetChange(index);
+                return;
+            }
+
+            const value = Math.round(rawValue * 100);
+
+            if (type === "add") {
+                data[currentMonth].assets[index].amount += value;
+            } else if (type === "subtract") {
+                data[currentMonth].assets[index].amount -= value;
+                if (data[currentMonth].assets[index].amount < 0) {
+                    data[currentMonth].assets[index].amount = 0;
+                }
+            }
+
+            saveToLocalStorage();
+            render();
+        }
+
+        deleteMonthBtn.addEventListener("click", () => {
+            const keys = Object.keys(data).filter(validMonthKey).sort();
+            if (keys.length <= 1) {
+                alert("You cannot delete the last remaining month.");
+                return;
+            }
+            if (confirm(`Delete ${formatMonth(currentMonth)}?`)) {
+                const idx = keys.indexOf(currentMonth);
+                delete data[currentMonth];
+                const remaining = Object.keys(data).filter(validMonthKey).sort();
+                currentMonth = remaining[Math.max(0, idx - 1)] || remaining[0];
+                render();
+            }
+        });
+
+        clearDataBtn.addEventListener("click", () => {
+            if (confirm("This will erase ALL your data. Continue?")) {
+                localStorage.removeItem("budget.data");
+                data = {};
+                const todayMonth = getTodayMonth();
+                data[todayMonth] = { txns: [], assets: [], debts: [] };
+                currentMonth = todayMonth;
+                render();
+            }
+        });
+
+        const defaultTxnForm = document.getElementById("defaultTxnForm");
+
+        defaultTxnForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const type = document.getElementById("defaultTxnType").value;
+            const category = document.getElementById("defaultTxnCategory").value || "Other";
+            const description = document.getElementById("defaultTxnDescription").value;
+            const amount = Math.round(parseFloat(document.getElementById("defaultTxnAmount").value) * 100);
+            if (!amount) return;
+
+            defaultTransactions.push({ type, category, description, amount });
+            saveDefaults();
+            defaultTxnForm.reset();
+            renderDefaults();
+        });
+
+        function applyDefault(index) {
+            const d = defaultTransactions[index];
+            const firstDay = currentMonth + "-01";
+            data[currentMonth].txns.push({
+                ...d,
+                date: firstDay,
+            });
+            saveToLocalStorage();
+            render();
+        }
+
+        function removeDefault(index) {
+            defaultTransactions.splice(index, 1);
+            saveDefaults();
+            renderDefaults();
+        }
+        exportBtn.addEventListener("click", () => {
+            const dataStr = JSON.stringify(data, null, 2);
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "budget-data.json";
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+        importFile.addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                try {
+                    const d = JSON.parse(evt.target.result);
+                    if (typeof d === "object") data = d;
+                    Object.keys(data).forEach((k) => {
+                        if (!validMonthKey(k)) delete data[k];
+                        else {
+                            data[k].txns = data[k].txns || [];
+                            data[k].assets = data[k].assets || [];
+                            data[k].debts = data[k].debts || [];
+                        }
+                    });
+                    currentMonth = Object.keys(data).filter(validMonthKey).sort()[0];
+                    render();
+                } catch {
+                    alert("Invalid JSON file");
+                }
+            };
+            reader.readAsText(file);
+        });
+        assetCard.addEventListener("click", () => drawChart("assets"));
+        debtCard.addEventListener("click", () => drawChart("debts"));
+        function applyTheme(dark) {
+            if (dark) {
+                document.documentElement.classList.add("dark");
+                localStorage.setItem("theme", "dark");
+                darkModeToggle.textContent = "☀️";
+            } else {
+                document.documentElement.classList.remove("dark");
+                localStorage.setItem("theme", "light");
+                darkModeToggle.textContent = "🌙";
+            }
+            render();
+        }
+        darkModeToggle.addEventListener("click", () => {
+            applyTheme(!isDark());
+        });
+        const savedTheme = localStorage.getItem("theme");
+        if (savedTheme) {
+            applyTheme(savedTheme === "dark");
+        } else {
+            applyTheme(window.matchMedia("(prefers-color-scheme: dark)").matches);
+        }
+
+        function randomColor() {
+            const r = Math.floor(Math.random() * 255);
+            const g = Math.floor(Math.random() * 255);
+            const b = Math.floor(Math.random() * 255);
+            return `rgb(${r},${g},${b})`;
+        }
+
+        function toggleAssetSort() {
+            assetSortDir = assetSortDir === "asc" ? "desc" : "asc";
+            render();
+        }
+
+        function toggleDebtSort() {
+            debtSortDir = debtSortDir === "asc" ? "desc" : "asc";
+            render();
+        }
+
+
+        function buildGrowthDatasets(growthAssets, growthDebts, growthNet) {
+            const datasets = [];
+
+            if (document.getElementById("toggleAssets").checked) {
+                datasets.push({
+                    label: "Asset Growth",
+                    data: growthAssets,
+                    backgroundColor: growthAssets.map(v =>
+                        v == null ? "rgba(0,0,0,0)" :
+                            (v >= 0 ? "rgba(34,197,94,0.6)" : "rgba(239,68,68,0.6)") // green or red
+                    ),
+                });
+            }
+
+            if (document.getElementById("toggleDebts").checked) {
+                datasets.push({
+                    label: "Debt Growth",
+                    data: growthDebts,
+                    backgroundColor: growthDebts.map(v =>
+                        v == null ? "rgba(0,0,0,0)" :
+                            (v < 0 ? "rgba(34,197,94,0.6)" : "rgba(239,68,68,0.6)") // green or red
+                    ),
+                });
+            }
+
+            if (document.getElementById("toggleNetWorth").checked) {
+                datasets.push({
+                    label: "Net Worth Growth",
+                    data: growthNet,
+                    backgroundColor: growthNet.map(v =>
+                        v == null ? "rgba(0,0,0,0)" :
+                            (v >= 0 ? "rgba(34,197,94,0.6)" : "rgba(239,68,68,0.6)") // green or red
+                    ),
+                });
+            }
+
+            return datasets;
+        }
+
+        document.getElementById("applyRangeBtn").addEventListener("click", () => {
+            rangeStart = document.getElementById("rangeStart").value || null;
+            rangeEnd = document.getElementById("rangeEnd").value || null;
+            render();
+        });
+
+        document.getElementById("resetRangeBtn").addEventListener("click", () => {
+            rangeStart = null;
+            rangeEnd = null;
+            document.getElementById("rangeStart").value = "";
+            document.getElementById("rangeEnd").value = "";
+            render();
+        });
+
+        ["toggleAssets", "toggleDebts", "toggleNetWorth"].forEach(id => {
+            const el = document.getElementById(id);
+            el.addEventListener("change", () => {
+                if (el.checked) {
+                    // uncheck all others
+                    ["toggleAssets", "toggleDebts", "toggleNetWorth"].forEach(otherId => {
+                        if (otherId !== id) {
+                            document.getElementById(otherId).checked = false;
+                        }
+                    });
+                } else {
+                    // prevent unchecking all — keep at least one selected
+                    el.checked = true;
+                }
+                render();
+            });
+        });
+        render();
+    </script>
+</body>
+
+</html>
